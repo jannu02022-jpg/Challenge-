@@ -1,263 +1,235 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Meal Planner Dashboard</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Recipe & Sales Dashboard</title>
   <style>
-    * { box-sizing: border-box; }
     body {
       font-family: Arial, sans-serif;
+      background: #f9f9f9;
       margin: 0;
-      background-color: #f8f9fa;
-      color: #333;
+      padding: 0;
     }
 
     header {
       background-color: #4CAF50;
       color: white;
-      padding: 1rem;
+      padding: 20px;
       text-align: center;
-    }
-
-    nav {
-      background: #eee;
-      padding: 1rem;
-      display: flex;
-      justify-content: space-between;
     }
 
     .container {
       display: flex;
       flex-wrap: wrap;
-      padding: 1rem;
-      gap: 1rem;
+      gap: 20px;
+      padding: 20px;
     }
 
     .section {
       background: white;
-      padding: 1rem;
-      border-radius: 6px;
+      padding: 15px;
+      border-radius: 8px;
       box-shadow: 0 2px 4px rgba(0,0,0,0.1);
       flex: 1 1 300px;
-      max-width: 48%;
     }
 
     h2 {
       margin-top: 0;
     }
 
-    input, select, button, textarea {
+    input, textarea, select, button {
       width: 100%;
-      margin: 0.5rem 0;
-      padding: 0.5rem;
-      font-size: 1rem;
+      margin: 8px 0;
+      padding: 8px;
+      font-size: 16px;
     }
 
     ul {
-      list-style: none;
-      padding: 0;
+      padding-left: 20px;
     }
 
     li {
+      margin: 5px 0;
+      padding: 5px;
       background: #f1f1f1;
-      padding: 0.5rem;
-      margin-bottom: 0.5rem;
       border-radius: 4px;
     }
 
-    .recipe-card {
-      margin-bottom: 1rem;
+    .profit {
+      color: green;
     }
 
-    .flex-row {
-      display: flex;
-      gap: 1rem;
+    .loss {
+      color: red;
     }
 
-    .hidden {
-      display: none;
-    }
-
-    .login {
-      max-width: 400px;
-      margin: 5rem auto;
-      padding: 2rem;
-      background: white;
-      border-radius: 6px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    .totals {
+      font-weight: bold;
+      margin-top: 10px;
     }
   </style>
 </head>
 <body>
-
-<header>
-  <h1>🥗 Meal Planner Dashboard</h1>
-</header>
-
-<div id="loginScreen" class="login">
-  <h2>Login</h2>
-  <input type="text" id="username" placeholder="Enter username">
-  <input type="password" id="password" placeholder="Enter password">
-  <button onclick="login()">Login</button>
-</div>
-
-<div id="mainApp" class="hidden">
-  <nav>
-    <div>Welcome, <span id="userWelcome"></span></div>
-    <div><input type="text" id="search" placeholder="Search recipes..." onkeyup="searchRecipes()"></div>
-  </nav>
+  <header>
+    <h1>🍽️ Recipe, Meal & Sales Dashboard</h1>
+  </header>
 
   <div class="container">
-    <!-- Recipe Manager -->
+    <!-- Recipe Section -->
     <div class="section">
       <h2>Save Recipe</h2>
-      <input type="text" id="recipeName" placeholder="Recipe Name">
+      <input type="text" id="recipeName" placeholder="Recipe Name" />
       <textarea id="ingredients" placeholder="Ingredients (comma-separated)"></textarea>
-      <textarea id="nutrition" placeholder="Nutrition Info (e.g. Calories: 250)"></textarea>
       <select id="category">
-        <option>Breakfast</option>
-        <option>Lunch</option>
-        <option>Dinner</option>
-        <option>Dessert</option>
+        <option value="Breakfast">Breakfast</option>
+        <option value="Lunch">Lunch</option>
+        <option value="Dinner">Dinner</option>
+        <option value="Dessert">Dessert</option>
       </select>
-      <button onclick="saveRecipe()">Save Recipe</button>
+      <button onclick="saveRecipe()">Add Recipe</button>
+
+      <h3>Recipes</h3>
+      <ul id="recipeList"></ul>
     </div>
 
-    <!-- Meal Planner -->
+    <!-- Meal Plan Section -->
     <div class="section">
-      <h2>Meal Planner</h2>
+      <h2>Plan Meals</h2>
       <select id="mealDay">
         <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
         <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
       </select>
       <select id="mealRecipe"></select>
-      <button onclick="planMeal()">Add to Plan</button>
+      <button onclick="addToMealPlan()">Add to Meal Plan</button>
+
+      <h3>Meal Plan</h3>
       <ul id="mealPlan"></ul>
     </div>
 
-    <!-- Shopping List -->
+    <!-- Sales Section -->
     <div class="section">
-      <h2>Shopping List</h2>
-      <button onclick="generateShoppingList()">Generate List</button>
-      <ul id="shoppingList"></ul>
-    </div>
+      <h2>Track Sales</h2>
+      <input type="text" id="saleItem" placeholder="Item Name" />
+      <input type="number" id="revenue" placeholder="Revenue (₹)" />
+      <input type="number" id="cost" placeholder="Cost (₹)" />
+      <button onclick="addSale()">Add Sale</button>
 
-    <!-- Recipe Book -->
-    <div class="section">
-      <h2>All Recipes</h2>
-      <div id="recipeList"></div>
+      <h3>Sales History</h3>
+      <ul id="salesList"></ul>
+      <div class="totals">
+        Total Profit: ₹<span id="totalProfit">0</span><br>
+        Total Loss: ₹<span id="totalLoss">0</span>
+      </div>
     </div>
   </div>
-</div>
 
-<script>
-  const mockUser = { username: "user", password: "1234" };
-  let recipes = JSON.parse(localStorage.getItem("recipes")) || [];
-  let mealPlan = JSON.parse(localStorage.getItem("mealPlan")) || [];
+  <script>
+    let recipes = JSON.parse(localStorage.getItem('recipes')) || [];
+    let mealPlan = JSON.parse(localStorage.getItem('mealPlan')) || [];
+    let sales = JSON.parse(localStorage.getItem('sales')) || [];
 
-  function login() {
-    const u = document.getElementById("username").value;
-    const p = document.getElementById("password").value;
-    if (u === mockUser.username && p === mockUser.password) {
-      document.getElementById("loginScreen").classList.add("hidden");
-      document.getElementById("mainApp").classList.remove("hidden");
-      document.getElementById("userWelcome").innerText = u;
+    function saveRecipe() {
+      const name = document.getElementById('recipeName').value.trim();
+      const ingredients = document.getElementById('ingredients').value.trim().split(',');
+      const category = document.getElementById('category').value;
+
+      if (!name || ingredients.length === 0) return alert("Fill all fields!");
+
+      const newRecipe = { name, ingredients, category };
+      recipes.push(newRecipe);
+      localStorage.setItem('recipes', JSON.stringify(recipes));
+      document.getElementById('recipeName').value = '';
+      document.getElementById('ingredients').value = '';
       populateRecipes();
-      populateMealDropdown();
-      renderMealPlan();
-    } else {
-      alert("Invalid credentials. Try user / 1234");
+      populateMealRecipeDropdown();
     }
-  }
 
-  function saveRecipe() {
-    const name = document.getElementById("recipeName").value;
-    const ingredients = document.getElementById("ingredients").value.split(",");
-    const nutrition = document.getElementById("nutrition").value;
-    const category = document.getElementById("category").value;
+    function populateRecipes() {
+      const list = document.getElementById('recipeList');
+      list.innerHTML = '';
+      recipes.forEach(r => {
+        const li = document.createElement('li');
+        li.innerHTML = `<strong>${r.name}</strong> (${r.category})<br><small>${r.ingredients.join(', ')}</small>`;
+        list.appendChild(li);
+      });
+    }
 
-    if (!name || ingredients.length === 0) return alert("Fill all fields.");
+    function populateMealRecipeDropdown() {
+      const dropdown = document.getElementById('mealRecipe');
+      dropdown.innerHTML = '';
+      recipes.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.name;
+        opt.textContent = r.name;
+        dropdown.appendChild(opt);
+      });
+    }
 
-    const newRecipe = { name, ingredients, nutrition, category };
-    recipes.push(newRecipe);
-    localStorage.setItem("recipes", JSON.stringify(recipes));
+    function addToMealPlan() {
+      const day = document.getElementById('mealDay').value;
+      const recipeName = document.getElementById('mealRecipe').value;
+      mealPlan.push({ day, recipeName });
+      localStorage.setItem('mealPlan', JSON.stringify(mealPlan));
+      renderMealPlan();
+    }
+
+    function renderMealPlan() {
+      const list = document.getElementById('mealPlan');
+      list.innerHTML = '';
+      mealPlan.forEach(mp => {
+        const li = document.createElement('li');
+        li.textContent = `${mp.day}: ${mp.recipeName}`;
+        list.appendChild(li);
+      });
+    }
+
+    function addSale() {
+      const item = document.getElementById('saleItem').value.trim();
+      const revenue = parseFloat(document.getElementById('revenue').value);
+      const cost = parseFloat(document.getElementById('cost').value);
+
+      if (!item || isNaN(revenue) || isNaN(cost)) return alert("Fill all fields!");
+
+      const profit = revenue - cost;
+      const sale = { item, revenue, cost, profit };
+      sales.push(sale);
+      localStorage.setItem('sales', JSON.stringify(sales));
+      document.getElementById('saleItem').value = '';
+      document.getElementById('revenue').value = '';
+      document.getElementById('cost').value = '';
+      renderSales();
+    }
+
+    function renderSales() {
+      const list = document.getElementById('salesList');
+      const totalProfitElem = document.getElementById('totalProfit');
+      const totalLossElem = document.getElementById('totalLoss');
+      let totalProfit = 0;
+      let totalLoss = 0;
+
+      list.innerHTML = '';
+      sales.forEach(s => {
+        const li = document.createElement('li');
+        li.innerHTML = `${s.item}: Revenue ₹${s.revenue} - Cost ₹${s.cost} → 
+          <span class="${s.profit >= 0 ? 'profit' : 'loss'}">
+            ${s.profit >= 0 ? `Profit ₹${s.profit}` : `Loss ₹${Math.abs(s.profit)}`}
+          </span>`;
+        list.appendChild(li);
+
+        if (s.profit >= 0) totalProfit += s.profit;
+        else totalLoss += Math.abs(s.profit);
+      });
+
+      totalProfitElem.textContent = totalProfit.toFixed(2);
+      totalLossElem.textContent = totalLoss.toFixed(2);
+    }
+
+    // Initialize
     populateRecipes();
-    populateMealDropdown();
-    document.getElementById("recipeName").value = "";
-    document.getElementById("ingredients").value = "";
-    document.getElementById("nutrition").value = "";
-  }
-
-  function populateRecipes(filtered = null) {
-    const recipeList = document.getElementById("recipeList");
-    recipeList.innerHTML = "";
-    const list = filtered || recipes;
-
-    list.forEach((r, idx) => {
-      const div = document.createElement("div");
-      div.className = "recipe-card";
-      div.innerHTML = `
-        <strong>${r.name}</strong><br>
-        <em>${r.category}</em><br>
-        Ingredients: ${r.ingredients.join(", ")}<br>
-        Nutrition: ${r.nutrition}
-      `;
-      recipeList.appendChild(div);
-    });
-  }
-
-  function populateMealDropdown() {
-    const dropdown = document.getElementById("mealRecipe");
-    dropdown.innerHTML = "";
-    recipes.forEach((r, i) => {
-      const opt = document.createElement("option");
-      opt.value = i;
-      opt.textContent = r.name;
-      dropdown.appendChild(opt);
-    });
-  }
-
-  function planMeal() {
-    const day = document.getElementById("mealDay").value;
-    const index = document.getElementById("mealRecipe").value;
-    if (!recipes[index]) return;
-    mealPlan.push({ day, recipe: recipes[index] });
-    localStorage.setItem("mealPlan", JSON.stringify(mealPlan));
+    populateMealRecipeDropdown();
     renderMealPlan();
-  }
-
-  function renderMealPlan() {
-    const list = document.getElementById("mealPlan");
-    list.innerHTML = "";
-    mealPlan.forEach(mp => {
-      const li = document.createElement("li");
-      li.textContent = `${mp.day}: ${mp.recipe.name}`;
-      list.appendChild(li);
-    });
-  }
-
-  function generateShoppingList() {
-    const shoppingSet = new Set();
-    mealPlan.forEach(mp => mp.recipe.ingredients.forEach(i => shoppingSet.add(i.trim())));
-    const list = document.getElementById("shoppingList");
-    list.innerHTML = "";
-    [...shoppingSet].forEach(item => {
-      const li = document.createElement("li");
-      li.textContent = item;
-      list.appendChild(li);
-    });
-  }
-
-  function searchRecipes() {
-    const q = document.getElementById("search").value.toLowerCase();
-    const filtered = recipes.filter(r =>
-      r.name.toLowerCase().includes(q) ||
-      r.category.toLowerCase().includes(q) ||
-      r.ingredients.some(i => i.toLowerCase().includes(q))
-    );
-    populateRecipes(filtered);
-  }
-
-  // Initial Load if already logged in
-  if (localStorage.getItem("loggedIn")
+    renderSales();
+  </script>
+</body>
+</html>
