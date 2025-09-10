@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meal Planner Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background-color: #f8f9fa;
+      color: #333;
+    }
+
+    header {
+      background-color: #4CAF50;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+    }
+
+    nav {
+      background: #eee;
+      padding: 1rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 1rem;
+      gap: 1rem;
+    }
+
+    .section {
+      background: white;
+      padding: 1rem;
+      border-radius: 6px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      flex: 1 1 300px;
+      max-width: 48%;
+    }
+
+    h2 {
+      margin-top: 0;
+    }
+
+    input, select, button, textarea {
+      width: 100%;
+      margin: 0.5rem 0;
+      padding: 0.5rem;
+      font-size: 1rem;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    li {
+      background: #f1f1f1;
+      padding: 0.5rem;
+      margin-bottom: 0.5rem;
+      border-radius: 4px;
+    }
+
+    .recipe-card {
+      margin-bottom: 1rem;
+    }
+
+    .flex-row {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .login {
+      max-width: 400px;
+      margin: 5rem auto;
+      padding: 2rem;
+      background: white;
+      border-radius: 6px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🥗 Meal Planner Dashboard</h1>
+</header>
+
+<div id="loginScreen" class="login">
+  <h2>Login</h2>
+  <input type="text" id="username" placeholder="Enter username">
+  <input type="password" id="password" placeholder="Enter password">
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="mainApp" class="hidden">
+  <nav>
+    <div>Welcome, <span id="userWelcome"></span></div>
+    <div><input type="text" id="search" placeholder="Search recipes..." onkeyup="searchRecipes()"></div>
+  </nav>
+
+  <div class="container">
+    <!-- Recipe Manager -->
+    <div class="section">
+      <h2>Save Recipe</h2>
+      <input type="text" id="recipeName" placeholder="Recipe Name">
+      <textarea id="ingredients" placeholder="Ingredients (comma-separated)"></textarea>
+      <textarea id="nutrition" placeholder="Nutrition Info (e.g. Calories: 250)"></textarea>
+      <select id="category">
+        <option>Breakfast</option>
+        <option>Lunch</option>
+        <option>Dinner</option>
+        <option>Dessert</option>
+      </select>
+      <button onclick="saveRecipe()">Save Recipe</button>
+    </div>
+
+    <!-- Meal Planner -->
+    <div class="section">
+      <h2>Meal Planner</h2>
+      <select id="mealDay">
+        <option>Monday</option><option>Tuesday</option><option>Wednesday</option>
+        <option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option>
+      </select>
+      <select id="mealRecipe"></select>
+      <button onclick="planMeal()">Add to Plan</button>
+      <ul id="mealPlan"></ul>
+    </div>
+
+    <!-- Shopping List -->
+    <div class="section">
+      <h2>Shopping List</h2>
+      <button onclick="generateShoppingList()">Generate List</button>
+      <ul id="shoppingList"></ul>
+    </div>
+
+    <!-- Recipe Book -->
+    <div class="section">
+      <h2>All Recipes</h2>
+      <div id="recipeList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const mockUser = { username: "user", password: "1234" };
+  let recipes = JSON.parse(localStorage.getItem("recipes")) || [];
+  let mealPlan = JSON.parse(localStorage.getItem("mealPlan")) || [];
+
+  function login() {
+    const u = document.getElementById("username").value;
+    const p = document.getElementById("password").value;
+    if (u === mockUser.username && p === mockUser.password) {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      document.getElementById("userWelcome").innerText = u;
+      populateRecipes();
+      populateMealDropdown();
+      renderMealPlan();
+    } else {
+      alert("Invalid credentials. Try user / 1234");
+    }
+  }
+
+  function saveRecipe() {
+    const name = document.getElementById("recipeName").value;
+    const ingredients = document.getElementById("ingredients").value.split(",");
+    const nutrition = document.getElementById("nutrition").value;
+    const category = document.getElementById("category").value;
+
+    if (!name || ingredients.length === 0) return alert("Fill all fields.");
+
+    const newRecipe = { name, ingredients, nutrition, category };
+    recipes.push(newRecipe);
+    localStorage.setItem("recipes", JSON.stringify(recipes));
+    populateRecipes();
+    populateMealDropdown();
+    document.getElementById("recipeName").value = "";
+    document.getElementById("ingredients").value = "";
+    document.getElementById("nutrition").value = "";
+  }
+
+  function populateRecipes(filtered = null) {
+    const recipeList = document.getElementById("recipeList");
+    recipeList.innerHTML = "";
+    const list = filtered || recipes;
+
+    list.forEach((r, idx) => {
+      const div = document.createElement("div");
+      div.className = "recipe-card";
+      div.innerHTML = `
+        <strong>${r.name}</strong><br>
+        <em>${r.category}</em><br>
+        Ingredients: ${r.ingredients.join(", ")}<br>
+        Nutrition: ${r.nutrition}
+      `;
+      recipeList.appendChild(div);
+    });
+  }
+
+  function populateMealDropdown() {
+    const dropdown = document.getElementById("mealRecipe");
+    dropdown.innerHTML = "";
+    recipes.forEach((r, i) => {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = r.name;
+      dropdown.appendChild(opt);
+    });
+  }
+
+  function planMeal() {
+    const day = document.getElementById("mealDay").value;
+    const index = document.getElementById("mealRecipe").value;
+    if (!recipes[index]) return;
+    mealPlan.push({ day, recipe: recipes[index] });
+    localStorage.setItem("mealPlan", JSON.stringify(mealPlan));
+    renderMealPlan();
+  }
+
+  function renderMealPlan() {
+    const list = document.getElementById("mealPlan");
+    list.innerHTML = "";
+    mealPlan.forEach(mp => {
+      const li = document.createElement("li");
+      li.textContent = `${mp.day}: ${mp.recipe.name}`;
+      list.appendChild(li);
+    });
+  }
+
+  function generateShoppingList() {
+    const shoppingSet = new Set();
+    mealPlan.forEach(mp => mp.recipe.ingredients.forEach(i => shoppingSet.add(i.trim())));
+    const list = document.getElementById("shoppingList");
+    list.innerHTML = "";
+    [...shoppingSet].forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      list.appendChild(li);
+    });
+  }
+
+  function searchRecipes() {
+    const q = document.getElementById("search").value.toLowerCase();
+    const filtered = recipes.filter(r =>
+      r.name.toLowerCase().includes(q) ||
+      r.category.toLowerCase().includes(q) ||
+      r.ingredients.some(i => i.toLowerCase().includes(q))
+    );
+    populateRecipes(filtered);
+  }
+
+  // Initial Load if already logged in
+  if (localStorage.getItem("loggedIn")
